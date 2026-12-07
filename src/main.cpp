@@ -63,15 +63,18 @@ bool coldStart = false; // Gesture in progress began by starting the motor from 
 
 void setup() {
 
+    // Watchdog off for setup. WDRF must be cleared before the watchdog can be disabled;
+    // capture the reset cause first so a watchdog reset during a dive is visible on serial.
+    // NOTE: Requires the Optiboot bootloader on clone Nano boards; the old bootloader
+    // leaves a 16 ms watchdog running after a watchdog reset and resets forever.
+    uint8_t resetCause = MCUSR;
+    MCUSR = 0;
+    wdt_disable();
+
     Serial.begin(115200);
     Serial.println(F("Serial output connected..."));
-
-    // NOTE: Use of the watchdog feature requires new Opti bootloaded to be installed on clone Nano boards, it will crash if using the old bootloader
-    Serial.println(F("Watchdog starting..."));
-    wdt_disable();        // Disable the watchdog and wait for more than 2 seconds
-    delay(3000);          // Done so that the Arduino doesn't keep resetting infinitely in case of wrong configuration
-    wdt_enable(WDTO_8S);  // Enable the watchdog with a timeout of 8 seconds
-    Serial.println(F("Watchdog enabled..."));
+    if (resetCause & _BV(WDRF)) Serial.println(F("Reset cause: WATCHDOG"));
+    if (resetCause & _BV(BORF)) Serial.println(F("Reset cause: brown-out"));
 
     trigger.begin();
 
@@ -83,7 +86,12 @@ void setup() {
     #error "Unknown CONTROLLER_TYPE"
 #endif
 
-    t.begin(SPEED_COUNT, SPEED_START, SPEED_RESTARTMEMORY_INTERVAL, c);
+    t.begin(SPEED_COUNT, SPEED_START, SPEED_RESTARTMEMORY_INTERVAL, c); // Includes 2 s ESC arming delay
+
+    // Enable the watchdog last, after all setup delays. The Servo timer keeps driving the ESC
+    // even if loop() hangs, so this timeout is the maximum motor run-on after a hang.
+    wdt_enable(WDTO_8S);
+    Serial.println(F("Watchdog enabled (8 s)"));
 }
 
 /// @brief Apply a completed tap gesture
