@@ -17,7 +17,7 @@ class Throttle
     void begin(int speedCount, int speedStart, unsigned long speedRestartMemoryTime, BaseController* ctl);
     int getSpeed();
     void speedChange(int shift);    
-    bool isOpen;
+    bool isOpen = false;
 
   private:
     int _speed;
@@ -26,8 +26,8 @@ class Throttle
     int _pin;    
     BaseController* _ctl;
     
-    int _lastSpeed;    
-    unsigned long  _lastCloseTime;
+    int _lastSpeed = 0;
+    unsigned long  _lastCloseTime = 0;
     unsigned long  _speedRestartMemoryTime = 10000; // Initialize at max millis to ensure first tap is always less
 };
 

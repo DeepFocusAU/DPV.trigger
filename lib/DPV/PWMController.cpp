@@ -51,7 +51,7 @@ void PWMController::close() {
       // Ramp down speed
       _esc.writeMicroseconds(i);   
       delayMicroseconds(50);
-      
-      Serial.print(".");
    }
+
+   Serial.println("PWM closed");
 }
